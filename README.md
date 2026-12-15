@@ -18,6 +18,15 @@ git submodule update --init
 tools\preset.bat x64-release
 ```
 
+## Build and test on Linux
+
+The result is the same Windows DLL. The compiler is clang-cl, and Wine runs the tests. The README of `common` lists the
+tools that the build needs.
+
+```
+tools/preset.sh linux-release all
+```
+
 ## Tests
 
 `ctest --preset x64-release` runs the GoogleTest tests of the camera logic in the model of the game.
