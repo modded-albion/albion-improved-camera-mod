@@ -36,6 +36,8 @@ constexpr float k_HighestGroundMargin = 2.0f;
 /// The key function of the game "turn the camera with the mouse" (`EKeyboardFunction.RotateCameraByMouse`). By default
 /// it is the middle mouse button.
 constexpr int32_t k_TurnCameraByMouse = 4;
+/// The key function needs no second key (`SteamManager.EShift.None`).
+constexpr int32_t k_NoShiftKey = 0;
 
 /// The memory of `UnityEngine.RaycastHit`: the point, the normal, the face, the distance, the texture point and the
 /// collider.
@@ -262,13 +264,24 @@ moa::Result<CameraBindings> CameraBindings::Bind(const Managed& managed)
 	{
 		spdlog::error("camera mod: the mod reads the middle button of Unity: {}", extensions.GetError().message);
 	}
-	else if (auto method = managed.Method(*extensions, "AnyHeld", {"EKeyboardFunction"}, "System.Boolean", true); !method)
-	{
-		spdlog::error("camera mod: the mod reads the middle button of Unity: {}", method.GetError().message);
-	}
 	else
 	{
-		b.inputHeld = *method;
+		// The newer builds of the game have a second parameter: the shift key of the function.
+		auto method =
+		    managed.Method(*extensions, "AnyHeld", {"EKeyboardFunction", "SteamManager.EShift"}, "System.Boolean", true);
+		if (!method)
+		{
+			const auto newest = method.GetError().message;
+			method = managed.Method(*extensions, "AnyHeld", {"EKeyboardFunction"}, "System.Boolean", true);
+			if (!method)
+			{
+				spdlog::error("camera mod: the mod reads the middle button of Unity: {}", newest);
+			}
+		}
+		if (method)
+		{
+			b.inputHeld = *method;
+		}
 	}
 	// The trace and the events read more of the input of the game, and the names of the objects that the spring arm
 	// touches. Without these names, the columns stay empty and the events name no object.
@@ -940,8 +953,10 @@ public:
 			{
 				return std::nullopt;
 			}
+			// A method with one parameter does not read the second one.
 			auto function = k_TurnCameraByMouse;
-			return Value(_managed.Call<bool>(_b.inputHeld, nullptr, {&function}));
+			auto shift = k_NoShiftKey;
+			return Value(_managed.Call<bool>(_b.inputHeld, nullptr, {&function, &shift}));
 		}
 		case ButtonSource::GameButton:
 			if (_b.gameMouseButton == nullptr)
@@ -1260,7 +1275,8 @@ bool CameraMod::WriteBlackBox(std::string_view name, std::string_view text)
 		return false;
 	}
 	std::string slug(name);
-	std::ranges::replace_if(slug, [](char c) { return std::isalnum(static_cast<unsigned char>(c)) == 0; }, '-');
+	std::ranges::replace_if(
+	    slug, [](char c) { return std::isalnum(static_cast<unsigned char>(c)) == 0; }, '-');
 	std::error_code error;
 	std::filesystem::create_directories(_blackBoxFolder, error);
 	const auto path =
@@ -1732,7 +1748,8 @@ void CameraMod::TraceStart(void* gameManager, double seconds)
 			{
 				return std::nullopt;
 			}
-			auto held = _managed.Call<bool>(method, nullptr, {&button});
+			auto shift = k_NoShiftKey;
+			auto held = _managed.Call<bool>(method, nullptr, {&button, &shift});
 			return held ? std::optional<bool>(*held) : std::nullopt;
 		};
 		row.gameLeft = read(b.gameMouseButton, k_LeftButton);
