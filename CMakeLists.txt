@@ -10,7 +10,7 @@ cmake_minimum_required(VERSION 3.25 FATAL_ERROR)
 
 project(
   moa_improved_camera
-  VERSION 0.1.0
+  VERSION 0.1.1
   LANGUAGES C CXX
 )
 
@@ -71,6 +71,8 @@ if (WIN32)
     src/game/ModMain.cpp
   )
   target_include_directories(improved_camera PRIVATE src)
+  # The version of the mod comes from project(), so one change of the version is enough.
+  target_compile_definitions(improved_camera PRIVATE MOA_MOD_VERSION="${PROJECT_VERSION}")
   target_link_libraries(improved_camera PRIVATE moa_camera_core moa_mod_game moa_mod_sdk)
   moa_set_warnings(improved_camera)
 endif ()

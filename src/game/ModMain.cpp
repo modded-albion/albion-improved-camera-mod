@@ -40,7 +40,7 @@ namespace moa_mod::camera
 
 namespace
 {
-constexpr const char* k_ModVersion = "0.1.0";
+constexpr const char* k_ModVersion = MOA_MOD_VERSION;
 /// The two copies of the game on the computer of the developer. The mod writes nothing into them.
 constexpr const wchar_t* k_OriginalGameFolder = L"D:/masters_of_Albion_original";
 constexpr const wchar_t* k_SteamGameFolder = L"F:/SteamLibrary/steamapps/common/Masters of Albion";
